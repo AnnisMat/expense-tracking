@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>โปรแกรมบันทึกค่าใช้จ่าย</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.263.1/lucide.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+
+<!-- Supabase loader แบบ fallback -->
+<script>
+const supabaseCDNs = [
+    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+    'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/supabase-js/2.38.4/supabase.min.js'
+];
+
+let cdnIndex = 0;
+function loadSupabase() {
+    if(cdnIndex >= supabaseCDNs.length){ createMockSupabase(); return; }
+    const script = document.createElement('script');
+    script.src = supabaseCDNs[cdnIndex];
+    script.onload = function(){
+        setTimeout(()=>{
+            if(window.supabase && window.supabase.createClient){ window.supabaseReady = true; }
+            else if(window.createClient){ window.supabase = { createClient: window.createClient }; window.supabaseReady = true; }
+            else{ cdnIndex++; loadSupabase(); }
+        }, 100);
+    };
+    script.onerror = function(){ cdnIndex++; loadSupabase(); };
+    document.head.appendChild(script);
+}
+function createMockSupabase(){
+    window.supabaseReady = true;
+    window.supabase = { createClient: () => ({ from: () => ({ select: async()=>({data:[],error:null}), insert: async(d)=>({data:d,error:null}), update: async(d)=>({data:d,error:null}), delete: async()=>({data:null,error:null}), eq(){return this;}, order(){return this;} }) }) };
+}
+loadSupabase();
+</script>
+</head>
+<body class="min-h-screen bg-gray-50">
+<div class="p-4">
+<div class="max-w-6xl mx-auto">
+
+<!-- Header -->
+<header class="mb-6">
+<h1 class="text-3xl font-bold text-gray-800 mb-1 tracking-tight"><i data-lucide="dollar-sign" class="inline-block mr-2 text-green-600"></i>โปรแกรมบันทึกค่าใช้จ่าย</h1>
+<p class="text-gray-600 tracking-tight">จัดการและติดตามค่าใช้จ่ายของคุณ</p>
+</header>
+
+<!-- Navigation -->
+<div class="flex space-x-2 mb-4">
+<button id="dashboard-tab" class="nav-button active flex items-center px-4 py-1.5 rounded-lg font-medium transition-colors"><i data-lucide="bar-chart-3" class="w-4 h-4 mr-2"></i>Dashboard</button>
+<button id="add-tab" class="nav-button flex items-center px-4 py-1.5 rounded-lg font-medium transition-colors"><i data-lucide="plus" class="w-4 h-4 mr-2"></i>เพิ่มรายจ่าย</button>
+<button id="list-tab" class="nav-button flex items-center px-4 py-1.5 rounded-lg font-medium transition-colors"><i data-lucide="filter" class="w-4 h-4 mr-2"></i>รายการค่าใช้จ่าย</button>
+</div>
+
+
+<!-- Dashboard Content -->
+<div id="dashboard-content" class="tab-content">
+<!-- Summary Cards -->
+<div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+<div class="bg-white p-6 rounded-lg shadow-md">
+<div class="flex items-center justify-between">
+<div>
+<h3 class="text-lg font-semibold text-gray-700">รวมทั้งหมด</h3>
+<p id="total-amount" class="text-3xl font-bold text-blue-600">฿0</p>
+</div>
+<i data-lucide="dollar-sign" class="w-12 h-12 text-blue-500"></i>
+</div>
+</div>
+
+<div class="bg-white p-6 rounded-lg shadow-md">
+<div class="flex items-center justify-between">
+<div>
+<h3 class="text-lg font-semibold text-gray-700">จำนวนรายการ</h3>
+<p id="total-items" class="text-3xl font-bold text-green-600">0</p>
+</div>
+<i data-lucide="bar-chart-3" class="w-12 h-12 text-green-500"></i>
+</div>
+</div>
+
+<div class="bg-white p-6 rounded-lg shadow-md">
+<div class="flex items-center justify-between">
+<div>
+<h3 class="text-lg font-semibold text-gray-700">ค่าเฉลี่ย</h3>
+<p id="average-amount" class="text-3xl font-bold text-orange-600">฿0</p>
+</div>
+<i data-lucide="trending-up" class="w-12 h-12 text-orange-500"></i>
+</div>
+</div>
+
+<div class="bg-white p-6 rounded-lg shadow-md">
+<div class="flex items-center justify-between">
+<div>
+<h3 class="text-lg font-semibold text-gray-700">หมวดหมู่</h3>
+<p id="total-categories" class="text-3xl font-bold text-purple-600">0</p>
+</div>
+<i data-lucide="filter" class="w-12 h-12 text-purple-500"></i>
+</div>
+</div>
+</div>
+
+<!-- Charts -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+<div class="bg-white p-6 rounded-lg shadow-md">
+<h3 class="text-xl font-semibold mb-4">ค่าใช้จ่ายรายเดือน</h3>
+<canvas id="monthly-chart" width="400" height="200"></canvas>
+</div>
+
+<div class="bg-white p-6 rounded-lg shadow-md">
+<h3 class="text-xl font-semibold mb-4">สัดส่วนตามหมวดหมู่</h3>
+<canvas id="category-chart" width="400" height="200"></canvas>
+</div>
+</div>
+</div>
+
+<!-- Add Expense Content -->
+<div id="add-content" class="tab-content hidden">
+<div class="bg-white p-8 rounded-lg shadow-md max-w-2xl mx-auto">
+<h2 class="text-2xl font-bold mb-6">เพิ่มค่าใช้จ่ายใหม่</h2>
+<form id="expense-form">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-2">จำนวนเงิน</label>
+<input type="number" id="amount" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="0.00" step="0.01" required>
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-2">หมวดหมู่</label>
+<select id="category" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+<option value="">เลือกหมวดหมู่</option>
+<option value="อาหาร">อาหาร</option>
+<option value="ขนส่ง">ขนส่ง</option>
+<option value="บันเทิง">บันเทิง</option>
+<option value="ช้อปปิ้ง">ช้อปปิ้ง</option>
+<option value="สาธารณูปโภค">สาธารณูปโภค</option>
+<option value="สุขภาพ">สุขภาพ</option>
+<option value="การศึกษา">การศึกษา</option>
+<option value="อื่นๆ">อื่นๆ</option>
+</select>
+</div>
+<div class="md:col-span-2">
+<label class="block text-sm font-medium text-gray-700 mb-2">รายละเอียด</label>
+<input type="text" id="description" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="อธิบายค่าใช้จ่าย" required>
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-2">วันที่</label>
+<input type="date" id="date" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+</div>
+</div>
+<button type="submit" class="mt-6 w-full bg-blue-600 text-white py-3 px-6 rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center justify-center">
+<i data-lucide="plus" class="w-5 h-5 mr-2"></i> เพิ่มค่าใช้จ่าย
+</button>
+</form>
+</div>
+</div>
+
+<!-- Expense List Content -->
+<div id="list-content" class="tab-content hidden">
+<div class="bg-white p-6 rounded-lg shadow-md mb-6">
+<h2 class="text-xl font-semibold mb-4">กรองและจัดเรียง</h2>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-2">หมวดหมู่</label>
+<select id="filter-category" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+<option value="">ทุกหมวดหมู่</option>
+<option value="อาหาร">อาหาร</option>
+<option value="ขนส่ง">ขนส่ง</option>
+<option value="บันเทิง">บันเทิง</option>
+<option value="ช้อปปิ้ง">ช้อปปิ้ง</option>
+<option value="สาธารณูปโภค">สาธารณูปโภค</option>
+<option value="สุขภาพ">สุขภาพ</option>
+<option value="การศึกษา">การศึกษา</option>
+<option value="อื่นๆ">อื่นๆ</option>
+</select>
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-2">วันที่เริ่มต้น</label>
+<input type="date" id="filter-start-date" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-2">วันที่สิ้นสุด</label>
+<input type="date" id="filter-end-date" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-2">เรียงตาม</label>
+<select id="sort-by" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+<option value="date">วันที่</option>
+<option value="amount">จำนวนเงิน</option>
+<option value="category">หมวดหมู่</option>
+</select>
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-2">ลำดับ</label>
+<select id="sort-order" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+<option value="desc">มากไปน้อย</option>
+<option value="asc">น้อยไปมาก</option>
+</select>
+</div>
+</div>
+</div>
+
+<div class="bg-white rounded-lg shadow-md overflow-hidden">
+<div class="px-6 py-4 bg-gray-50 border-b">
+<h2 id="expense-count" class="text-xl font-semibold">รายการค่าใช้จ่าย (0 รายการ)</h2>
+</div>
+<div id="expense-list" class="divide-y divide-gray-200"></div>
+</div>
+</div>
+
+</div>
+</div>
+
+<!-- Application Script -->
+<script>
+// ================= ExpenseManager =================
+window.ExpenseManager = {
+    expenses: JSON.parse(localStorage.getItem('expenses')||'[]'),
+    addExpense(expense){ expense.id=Date.now().toString(); expense.createdAt=new Date().toISOString(); this.expenses.push(expense); this.saveToStorage(); return expense; },
+    getExpenses(){ return this.expenses; },
+    updateExpense(id,updates){ const i=this.expenses.findIndex(e=>e.id===id); if(i!==-1){ this.expenses[i]={...this.expenses[i],...updates}; this.saveToStorage(); } },
+    deleteExpense(id){ this.expenses=this.expenses.filter(e=>e.id!==id); this.saveToStorage(); },
+    saveToStorage(){ localStorage.setItem('expenses',JSON.stringify(this.expenses)); }
+};
+
+// ================= ChartManager =================
+class ChartManager{
+    constructor(){
+        this.monthlyChart=null;
+        this.categoryChart=null;
+        this.initializeCharts();
+    }
+    initializeCharts(){
+        const monthlyCtx=document.getElementById('monthly-chart')?.getContext('2d');
+        const categoryCtx=document.getElementById('category-chart')?.getContext('2d');
+        if(monthlyCtx){
+            this.monthlyChart=new Chart(monthlyCtx,{
+                type:'bar',
+                data:{labels:[],datasets:[{label:'ค่าใช้จ่ายรายเดือน',data:[],backgroundColor:'rgba(54,162,235,0.5)',borderColor:'rgba(54,162,235,1)',borderWidth:1}]},
+                options:{responsive:true,scales:{y:{beginAtZero:true}}}
+            });
+        }
+        if(categoryCtx){
+            this.categoryChart=new Chart(categoryCtx,{
+                type:'pie',
+                data:{labels:[],datasets:[{data:[],backgroundColor:[],borderColor:[],borderWidth:1}]},
+                options:{responsive:true,plugins:{legend:{position:'right'}}}
+            });
+        }
+    }
+    updateCharts(expenses){ this.updateMonthlyChart(expenses); this.updateCategoryChart(expenses); }
+    updateMonthlyChart(expenses){
+        if(!this.monthlyChart)return;
+        const monthlyData={};
+        expenses.forEach(e=>{ const d=new Date(e.date); const m=`${d.getMonth()+1}/${d.getFullYear()}`; monthlyData[m]=(monthlyData[m]||0)+e.amount; });
+        const sortedMonths=Object.keys(monthlyData).sort((a,b)=>{const [am,ay]=a.split('/').map(Number); const [bm,by]=b.split('/').map(Number); return ay-by||am-bm;});
+        this.monthlyChart.data.labels=sortedMonths;
+        this.monthlyChart.data.datasets[0].data=sortedMonths.map(m=>monthlyData[m]);
+        this.monthlyChart.update('active');
+    }
+    updateCategoryChart(expenses){
+        if(!this.categoryChart)return;
+        const categoryData={};
+        expenses.forEach(e=>{ categoryData[e.category]=(categoryData[e.category]||0)+e.amount; });
+        const labels=Object.keys(categoryData);
+        const data=Object.values(categoryData);
+        const colors=['rgba(255,99,132,0.5)','rgba(54,162,235,0.5)','rgba(255,206,86,0.5)','rgba(75,192,192,0.5)','rgba(153,102,255,0.5)','rgba(255,159,64,0.5)','rgba(199,199,199,0.5)','rgba(83,102,255,0.5)'];
+        this.categoryChart.data.labels=labels;
+        this.categoryChart.data.datasets[0].data=data;
+        this.categoryChart.data.datasets[0].backgroundColor=colors.slice(0,labels.length);
+        this.categoryChart.data.datasets[0].borderColor=colors.slice(0,labels.length).map(c=>c.replace('0.5','1'));
+        this.categoryChart.update('active');
+    }
+}
+
+// ================= Initialization =================
+document.addEventListener('DOMContentLoaded', async function(){
+    let attempts=0;
+    while(!window.supabaseReady && attempts<100){ await new Promise(r=>setTimeout(r,100)); attempts++; }
+    console.log('Initializing app...');
+    
+    window.chartManager=new ChartManager();
+    
+    document.getElementById('date').value=new Date().toISOString().split('T')[0];
+    setupEventListeners();
+    updateDashboard();
+    updateExpenseList();
+});
+
+function setupEventListeners(){
+    document.getElementById('dashboard-tab').addEventListener('click',()=>showTab('dashboard'));
+    document.getElementById('add-tab').addEventListener('click',()=>showTab('add'));
+    document.getElementById('list-tab').addEventListener('click',()=>showTab('list'));
+    document.getElementById('expense-form').addEventListener('submit',handleFormSubmit);
+
+    // Event listener สำหรับกรองและเรียง
+    ['filter-category','filter-start-date','filter-end-date','sort-by','sort-order'].forEach(id=>{
+        document.getElementById(id).addEventListener('change', updateExpenseList);
+    });
+}
+
+function showTab(tabName){
+    document.querySelectorAll('.tab-content').forEach(tab=>tab.classList.add('hidden'));
+    document.getElementById(tabName+'-content').classList.remove('hidden');
+    document.querySelectorAll('.nav-button').forEach(btn=>btn.classList.remove('active'));
+    document.getElementById(tabName+'-tab').classList.add('active');
+    if(tabName==='dashboard') updateDashboard();
+    else if(tabName==='list') updateExpenseList();
+}
+
+function handleFormSubmit(e){
+    e.preventDefault();
+    const expense={
+        amount:parseFloat(document.getElementById('amount').value),
+        category:document.getElementById('category').value,
+        description:document.getElementById('description').value,
+        date:document.getElementById('date').value
+    };
+    window.ExpenseManager.addExpense(expense);
+    document.getElementById('expense-form').reset();
+    document.getElementById('date').value=new Date().toISOString().split('T')[0];
+    alert('เพิ่มค่าใช้จ่ายสำเร็จ!');
+    updateDashboard();
+    updateExpenseList();
+}
+
+function updateDashboard(){
+    const expenses=window.ExpenseManager.getExpenses();
+    const total=expenses.reduce((s,e)=>s+e.amount,0);
+    const avg=expenses.length>0?total/expenses.length:0;
+    const categories=[...new Set(expenses.map(e=>e.category))].length;
+    document.getElementById('total-amount').textContent=`฿${total.toLocaleString()}`;
+    document.getElementById('total-items').textContent=expenses.length.toLocaleString();
+    document.getElementById('average-amount').textContent=`฿${avg.toLocaleString()}`;
+    document.getElementById('total-categories').textContent=categories;
+    if(window.chartManager) window.chartManager.updateCharts(expenses);
+}
+
+// ================= Update Expense List with Filter & Sort =================
+function updateExpenseList(){
+    let expenses = window.ExpenseManager.getExpenses();
+
+    // ----- FILTER -----
+    const categoryFilter = document.getElementById('filter-category').value;
+    const startDate = document.getElementById('filter-start-date').value;
+    const endDate = document.getElementById('filter-end-date').value;
+
+    if(categoryFilter) expenses = expenses.filter(e=>e.category===categoryFilter);
+    if(startDate) expenses = expenses.filter(e=>new Date(e.date) >= new Date(startDate));
+    if(endDate) expenses = expenses.filter(e=>new Date(e.date) <= new Date(endDate));
+
+    // ----- SORT -----
+    const sortBy = document.getElementById('sort-by').value;
+    const sortOrder = document.getElementById('sort-order').value;
+
+    expenses.sort((a,b)=>{
+        let valA,valB;
+        if(sortBy==='amount'){ valA=a.amount; valB=b.amount; }
+        else if(sortBy==='date'){ valA=new Date(a.date); valB=new Date(b.date); }
+        else if(sortBy==='category'){ valA=a.category.toLowerCase(); valB=b.category.toLowerCase(); }
+        if(valA<valB) return sortOrder==='asc'? -1 : 1;
+        if(valA>valB) return sortOrder==='asc'? 1 : -1;
+        return 0;
+    });
+
+    // ----- RENDER -----
+    const container=document.getElementById('expense-list');
+    container.innerHTML='';
+    const count=document.getElementById('expense-count');
+    count.textContent=`รายการค่าใช้จ่าย (${expenses.length} รายการ)`;
+
+    expenses.forEach(exp=>{
+        const div=document.createElement('div');
+        div.className='px-6 py-4 flex justify-between items-center hover:bg-gray-50';
+        div.innerHTML=`
+            <div>
+                <p class="font-medium">${exp.description}</p>
+                <p class="text-sm text-gray-500">${exp.category} - ${exp.date}</p>
+            </div>
+            <p class="font-semibold text-gray-800">฿${exp.amount.toLocaleString()}</p>
+        `;
+        container.appendChild(div);
+    });
+}
+
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/lucide/dist/umd/lucide.min.js"></script>
+<script>
+window.addEventListener('DOMContentLoaded',()=>{ lucide.replace(); });
+</script>
+
+</body>
+</html>
