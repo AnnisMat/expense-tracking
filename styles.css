@@ -1,48 +1,352 @@
-/* =========================
-   Custom styles for Expense Tracker
-   ========================= */
-header h1 {
-    letter-spacing: normal; /* ลดการเว้นช่องระหว่างตัวอักษร */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Prompt:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+/* ==========================================================================
+   Luxury Hand-crafted Financial Design System (Ramp / Linear / Mercury style)
+   Light & Dark Mode Supported
+   ========================================================================== */
+
+:root {
+    /* Dark Theme (Default) */
+    --bg-main: #0b0f19;
+    --bg-surface: rgba(17, 24, 39, 0.75);
+    --bg-surface-solid: #111827;
+    --bg-surface-hover: rgba(255, 255, 255, 0.04);
+    --border-hairline: rgba(255, 255, 255, 0.08);
+    --border-highlight: rgba(255, 255, 255, 0.16);
+    
+    --accent-emerald: #10b981;
+    --accent-emerald-glow: rgba(16, 185, 129, 0.15);
+    --accent-cyan: #06b6d4;
+    
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+
+    --font-sans: 'Inter', 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --card-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+    --input-bg: rgba(15, 23, 42, 0.8);
+    --btn-primary-bg: #f8fafc;
+    --btn-primary-text: #0f172a;
+    --modal-bg: #111827;
+    --tab-bg: rgba(17, 24, 39, 0.8);
+    --tab-active-bg: rgba(255, 255, 255, 0.1);
 }
 
-header p {
-    letter-spacing: normal;
+[data-theme="light"] {
+    --bg-main: #f8fafc;
+    --bg-surface: rgba(255, 255, 255, 0.95);
+    --bg-surface-solid: #ffffff;
+    --bg-surface-hover: rgba(0, 0, 0, 0.04);
+    --border-hairline: rgba(226, 232, 240, 0.9);
+    --border-highlight: rgba(203, 213, 225, 0.9);
+    
+    --accent-emerald: #059669;
+    --accent-emerald-glow: rgba(5, 150, 105, 0.1);
+    --accent-cyan: #0891b2;
+    
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    
+    --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+    --input-bg: #ffffff;
+    --btn-primary-bg: #0f172a;
+    --btn-primary-text: #ffffff;
+    --modal-bg: #ffffff;
+    --tab-bg: #e2e8f0;
+    --tab-active-bg: #ffffff;
+}
+
+/* Light Mode Overrides for Tailwind Slate Colors */
+[data-theme="light"] .text-slate-100,
+[data-theme="light"] .text-slate-200 {
+    color: #0f172a !important;
+}
+
+[data-theme="light"] .text-slate-400 {
+    color: #64748b !important;
+}
+
+[data-theme="light"] .text-slate-500 {
+    color: #475569 !important;
+}
+
+[data-theme="light"] .border-white\/10,
+[data-theme="light"] .border-white\/5 {
+    border-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+[data-theme="light"] .bg-slate-900,
+[data-theme="light"] .bg-slate-900\/90,
+[data-theme="light"] .bg-slate-950\/80,
+[data-theme="light"] .bg-slate-950\/40 {
+    background-color: #f1f5f9 !important;
+}
+
+[data-theme="light"] .hover\:bg-white\/5:hover {
+    background-color: rgba(0, 0, 0, 0.05) !important;
+}
+
+select option {
+    background-color: var(--modal-bg) !important;
+    color: var(--text-primary) !important;
+}
+
+body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100vh;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Light / Dark Background Radial Glows */
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image: 
+        radial-gradient(ellipse 80% 80% at 50% -20%, rgba(16, 185, 129, 0.07), transparent),
+        radial-gradient(ellipse 60% 60% at 100% 100%, rgba(6, 182, 212, 0.04), transparent);
+    z-index: -1;
+}
+
+/* ---------- Typography & Amounts ---------- */
+.amount-font {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+}
+
+.mono-font {
+    font-family: var(--font-mono);
+}
+
+/* ---------- Handcrafted Luxury Cards ---------- */
+.luxury-card {
+    background: var(--bg-surface);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border-hairline);
+    border-radius: 1rem;
+    box-shadow: var(--card-shadow);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.luxury-card:hover {
+    border-color: var(--border-highlight);
+}
+
+/* ---------- Segmented Control (Tabs) ---------- */
+.segmented-control {
+    background: var(--tab-bg);
+    border: 1px solid var(--border-hairline);
+    padding: 0.25rem;
+    border-radius: 0.875rem;
+    display: inline-flex;
+    gap: 0.25rem;
+    transition: all 0.3s ease;
 }
 
 .nav-button {
-    letter-spacing: normal; /* ลดช่องว่างในปุ่ม */
-    padding-left: 0.75rem; /* ปรับ padding ซ้าย-ขวาให้กระชับขึ้น */
-    padding-right: 0.75rem;
-}
-
-
-
-/* ---------- Navigation Buttons ---------- */
-.nav-button {
-    background: white;
-    color: #374151;
-    border: 1px solid #e5e7eb;
-    padding: 0.6rem 1.2rem;
-    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--text-secondary);
+    border: none;
+    padding: 0.5rem 1.1rem;
+    border-radius: 0.625rem;
+    font-weight: 500;
+    font-size: 0.85rem;
     cursor: pointer;
-    transition: background 0.2s, color 0.2s, transform 0.2s;
+    transition: all 0.2s ease;
 }
 
 .nav-button:hover {
-    background: #dbeafe;
-    color: #1d4ed8;
-    transform: translateY(-1px);
+    color: var(--text-primary);
+    background: var(--bg-surface-hover);
 }
 
 .nav-button.active {
-    background: #1d4ed8;
-    color: white;
-    border-color: #1d4ed8;
+    background: var(--tab-active-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--border-hairline);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* ---------- Buttons & Actions ---------- */
+.btn-primary {
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
+    font-weight: 600;
+    border-radius: 0.75rem;
+    padding: 0.6rem 1.2rem;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+}
+
+.btn-primary:hover {
+    opacity: 0.92;
+    transform: translateY(-1px);
+}
+
+.btn-secondary {
+    background: var(--bg-surface-hover);
+    color: var(--text-primary);
+    border: 1px solid var(--border-hairline);
+    border-radius: 0.75rem;
+    padding: 0.6rem 1.2rem;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.btn-secondary:hover {
+    border-color: var(--border-highlight);
+}
+
+/* ---------- Theme Toggle Pill ---------- */
+.theme-toggle-btn {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    color: var(--text-primary);
+    padding: 0.5rem;
+    border-radius: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.theme-toggle-btn:hover {
+    border-color: var(--border-highlight);
+    transform: scale(1.05);
+}
+
+/* ---------- Luxury Category Badges ---------- */
+.cat-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.65rem;
+    border-radius: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+}
+
+.cat-badge-food { background: rgba(244, 63, 94, 0.12); color: #f43f5e; border: 1px solid rgba(244, 63, 94, 0.2); }
+.cat-badge-transport { background: rgba(59, 130, 246, 0.12); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.2); }
+.cat-badge-entertainment { background: rgba(245, 158, 11, 0.12); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.2); }
+.cat-badge-shopping { background: rgba(236, 72, 153, 0.12); color: #ec4899; border: 1px solid rgba(236, 72, 153, 0.2); }
+.cat-badge-utility { background: rgba(99, 102, 241, 0.12); color: #6366f1; border: 1px solid rgba(99, 102, 241, 0.2); }
+.cat-badge-health { background: rgba(16, 185, 129, 0.12); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2); }
+.cat-badge-education { background: rgba(168, 85, 247, 0.12); color: #a855f7; border: 1px solid rgba(168, 85, 247, 0.2); }
+.cat-badge-other { background: rgba(148, 163, 184, 0.12); color: #64748b; border: 1px solid rgba(148, 163, 184, 0.2); }
+
+/* ---------- Expense Item Rows ---------- */
+.expense-item {
+    background: transparent;
+    transition: all 0.2s ease;
+    border-bottom: 1px solid var(--border-hairline);
+}
+
+.expense-item:hover {
+    background: var(--bg-surface-hover);
+}
+
+/* ---------- Form Inputs & Selects ---------- */
+input[type="text"], input[type="number"], input[type="date"], select {
+    background-color: var(--input-bg) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-hairline) !important;
+    border-radius: 0.75rem !important;
+    transition: all 0.2s ease !important;
+}
+
+input:focus, select:focus {
+    border-color: var(--accent-emerald) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px var(--accent-emerald-glow) !important;
+}
+
+/* ---------- Budget Progress Bar ---------- */
+.budget-progress-bar {
+    transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.4s ease;
+}
+
+/* ---------- Toast Notifications ---------- */
+#toast-container {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.toast {
+    background: var(--bg-surface-solid);
+    border: 1px solid var(--border-highlight);
+    color: var(--text-primary);
+    padding: 0.85rem 1.2rem;
+    border-radius: 0.875rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    box-shadow: var(--card-shadow);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    animation: toastIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.toast-success { border-left: 3px solid #10b981; }
+.toast-error { border-left: 3px solid #ef4444; }
+.toast-info { border-left: 3px solid #3b82f6; }
+
+@keyframes toastIn {
+    from { opacity: 0; transform: translateY(16px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ---------- Modal ---------- */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+}
+
+.modal-backdrop.hidden {
+    display: none;
+}
+
+.modal-box {
+    background: var(--modal-bg);
+    border: 1px solid var(--border-highlight);
+    border-radius: 1.25rem;
+    padding: 1.75rem;
+    width: 90%;
+    max-width: 28rem;
+    box-shadow: var(--card-shadow);
+}
+
+/* ---------- Chart Container ---------- */
+.chart-container {
+    position: relative;
+    width: 100%;
+    height: 270px;
 }
 
 /* ---------- Tab Content ---------- */
 .tab-content {
-    animation: fadeIn 0.3s ease-in-out;
+    animation: fadeIn 0.25s ease-out;
 }
 
 .tab-content.hidden {
@@ -50,150 +354,49 @@ header p {
 }
 
 @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
+    from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
-/* ---------- Form Input ---------- */
-.form-input:focus {
-    outline: none;
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-}
-
-/* ---------- Summary Cards ---------- */
-.summary-card {
-    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
-    border-radius: 0.5rem;
-    background: white;
-    padding: 1rem;
-}
-
-.summary-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-}
-
-/* ---------- Expense Items ---------- */
-.expense-item {
-    transition: background-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out, border-left 0.2s ease-in-out;
-    padding: 1rem;
-    border-radius: 0.375rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: white;
-    margin-bottom: 0.5rem;
-}
-
-.expense-item:hover {
-    background-color: #f9fafb;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-    border-left: 4px solid #3b82f6;
-}
-
-.expense-amount {
-    font-variant-numeric: tabular-nums;
-}
-
-/* ---------- Delete Button ---------- */
-.delete-btn {
-    opacity: 0;
-    transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out;
+/* ---------- Quick Presets & Print Styles ---------- */
+.preset-chip {
+    background: var(--bg-surface-hover);
+    border: 1px solid var(--border-hairline);
+    color: var(--text-primary);
+    padding: 0.4rem 0.85rem;
+    border-radius: 0.75rem;
+    font-size: 0.78rem;
+    font-weight: 500;
     cursor: pointer;
-    border-radius: 0.375rem;
-    padding: 0.25rem 0.5rem;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
 }
 
-.expense-item:hover .delete-btn {
-    opacity: 1;
+.preset-chip:hover {
+    border-color: var(--accent-emerald);
+    background: var(--accent-emerald-glow);
+    color: var(--accent-emerald);
+    transform: translateY(-1px);
 }
 
-.delete-btn:hover {
-    background-color: #fef2f2;
-    color: #dc2626;
-    transform: scale(1.1);
-}
-
-/* ---------- Chart Container ---------- */
-.chart-container {
-    position: relative;
-    width: 100%;
-    min-height: 250px;
-    max-height: 400px;
-}
-
-canvas {
-    max-width: 100%;
-}
-
-/* ---------- Loading Spinner ---------- */
-.loading {
-    display: inline-block;
-    width: 20px;
-    height: 20px;
-    border: 3px solid rgba(59, 130, 246, 0.3);
-    border-radius: 50%;
-    border-top-color: #3b82f6;
-    animation: spin 1s ease-in-out infinite;
-}
-
-@keyframes spin { to { transform: rotate(360deg); } }
-
-/* ---------- Empty State ---------- */
-.empty-state {
-    text-align: center;
-    padding: 3rem;
-    color: #6b7280;
-}
-
-.empty-state svg {
-    margin: 0 auto 1rem auto;
-    color: #d1d5db;
-}
-
-/* ---------- Success Message ---------- */
-.success-message {
-    background-color: #10b981;
-    color: white;
-    padding: 1rem;
-    border-radius: 0.5rem;
-    margin-bottom: 1rem;
-    animation: slideDown 0.3s ease-out, fadeOut 3s ease-in 2s forwards;
-}
-
-@keyframes slideDown {
-    from { opacity: 0; transform: translateY(-10px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes fadeOut {
-    to { opacity: 0; transform: translateY(-10px); }
-}
-
-/* =========================
-   Responsive Design
-   ========================= */
-
-/* Medium devices <= 768px */
-@media (max-width: 768px) {
-    .nav-button { padding: 0.5rem 1rem; font-size: 0.875rem; }
-    .chart-container { height: 250px; }
-    .summary-card .text-3xl { font-size: 1.875rem; }
-}
-
-/* Small devices <= 640px */
-@media (max-width: 640px) {
-    .grid-cols-1.md\:grid-cols-2.lg\:grid-cols-5 {
-        grid-template-columns: repeat(1, minmax(0, 1fr));
-        gap: 1rem;
+@media print {
+    body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 1rem !important;
     }
-    .expense-item { padding: 1rem; flex-direction: column; align-items: flex-start; }
-    .expense-item .text-right { text-align: left; margin-top: 0.5rem; }
-}
-
-/* Extra small devices <= 480px */
-@media (max-width: 480px) {
-    .nav-button { padding: 0.4rem 0.8rem; font-size: 0.75rem; }
-    .summary-card .text-3xl { font-size: 1.5rem; }
+    header, .segmented-control, #theme-toggle-btn, #export-csv-btn, label[for="import-csv-input"], .btn-primary, #print-report-btn, #add-content, #toast-container, .modal-backdrop, #clear-filters-btn, .quick-presets {
+        display: none !important;
+    }
+    .luxury-card {
+        border: 1px solid #cbd5e1 !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        color: #000000 !important;
+    }
+    .tab-content {
+        display: block !important;
+    }
 }

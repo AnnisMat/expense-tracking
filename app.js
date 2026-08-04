@@ -1,6 +1,28 @@
-// ================= ExpenseManager =================
 window.ExpenseManager = {
-    expenses: JSON.parse(localStorage.getItem('expenses')||'[]'),
+    expenses: (function() {
+        const saved = localStorage.getItem('expenses');
+        if (saved && JSON.parse(saved).length > 0) return JSON.parse(saved);
+        const defaultData = [
+            { id: '1', amount: 240, category: 'อาหาร', description: 'กาแฟ Starbucks & แซนด์วิช', date: '2026-08-01' },
+            { id: '2', amount: 500, category: 'ขนส่ง', description: 'เติมเงินบัตร BTS / MRT', date: '2026-08-01' },
+            { id: '3', amount: 1280, category: 'อาหาร', description: 'มื้อเย็นทานชาบู Mo-Mo-Paradise', date: '2026-08-02' },
+            { id: '4', amount: 850, category: 'ช้อปปิ้ง', description: 'ซื้อของใช้น้ำยาทำความสะอาด (Tops)', date: '2026-08-03' },
+            { id: '5', amount: 1890, category: 'สาธารณูปโภค', description: 'ค่าไฟฟ้านครหลวง (MEA)', date: '2026-08-04' },
+            { id: 6, amount: 220, category: 'สาธารณูปโภค', description: 'ค่าน้ำประปานครหลวง (MWA)', date: '2026-08-04' },
+            { id: '7', amount: 489, category: 'บันเทิง', description: 'ค่าสมาชิก Netflix & Spotify', date: '2026-07-28' },
+            { id: '8', amount: 650, category: 'สุขภาพ', description: 'วิตามินบำรุงและยาสามัญประจำบ้าน', date: '2026-07-25' },
+            { id: '9', amount: 490, category: 'การศึกษา', description: 'คอร์สเรียน Web Development บน Udemy', date: '2026-07-20' },
+            { id: '10', amount: 1500, category: 'ขนส่ง', description: 'ค่าน้ำมันรถยนต์ (ปตท. PTT)', date: '2026-07-15' },
+            { id: '11', amount: 1490, category: 'ช้อปปิ้ง', description: 'เสื้อเชิ้ตใส่ทำงาน Uniqlo', date: '2026-07-10' },
+            { id: '12', amount: 180, category: 'อาหาร', description: 'มื้อเที่ยงฟู้ดคอร์ดสยามพารากอน', date: '2026-07-05' },
+            { id: '13', amount: 639, category: 'สาธารณูปโภค', description: 'ค่าบริการอินเทอร์เน็ต AIS Fibre', date: '2026-06-30' },
+            { id: '14', amount: 1200, category: 'อื่นๆ', description: 'ซื้อของขวัญวันเกิดเพื่อน', date: '2026-06-25' },
+            { id: '15', amount: 1350, category: 'อาหาร', description: 'ซื้อวัตถุดิบทำอาหาร (Big C)', date: '2026-06-18' },
+            { id: '16', amount: 2500, category: 'สุขภาพ', description: 'ค่าตรวจสุขภาพประจำปี', date: '2026-06-12' }
+        ];
+        localStorage.setItem('expenses', JSON.stringify(defaultData));
+        return defaultData;
+    })(),
 
     addExpense(expense){
         if(expense.id){ // แก้ไขรายการเดิม
